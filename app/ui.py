@@ -20,10 +20,10 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .sl-badges { display:flex; gap:.4rem; flex-wrap:wrap; }
 .sl-badge { border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:999px;
   padding:.15rem .6rem; font-size:.78rem; white-space:nowrap; }
-.sl-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:.6rem;
+.sl-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(76px, 1fr)); gap:.5rem;
   margin:.2rem 0 .9rem 0; }
-.sl-kpi { border:1px solid var(--line); border-radius:10px; padding:.6rem .75rem; background:#fff; }
-.sl-kpi .v { font-size:1.45rem; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums;
+.sl-kpi { border:1px solid var(--line); border-radius:10px; padding:.55rem .65rem; background:#fff; }
+.sl-kpi .v { font-size:1.3rem; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums;
   line-height:1.2; }
 .sl-kpi .l { font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
 .sl-chips { display:flex; flex-wrap:wrap; gap:.35rem; margin:.1rem 0 .8rem 0; }
@@ -78,6 +78,11 @@ def chips(counts: dict[str, int], colours: dict[str, str]) -> None:
 
 
 TIMING_COLOURS = {"preprocess": "#93C5FD", "inference": "#2563EB", "postprocess": "#F59F00"}
+TIMING_NAMES = {"preprocess": "Prepare", "inference": "Model", "postprocess": "Decode"}
+
+
+def _ms(v: float) -> str:
+    return f"{v:.1f} ms" if v < 10 else f"{v:.0f} ms"
 
 
 def timing_bar(t: dict[str, float]) -> None:
@@ -87,7 +92,7 @@ def timing_bar(t: dict[str, float]) -> None:
         for k, c in TIMING_COLOURS.items()
     )
     legend = "".join(
-        f'<span><i style="background:{c}"></i>{k} {t[k]:.1f} ms</span>'
+        f'<span><i style="background:{c}"></i>{TIMING_NAMES[k]} {_ms(t[k])}</span>'
         for k, c in TIMING_COLOURS.items()
     )
     st.markdown(

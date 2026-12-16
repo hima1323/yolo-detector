@@ -82,6 +82,8 @@ with st.sidebar:
         help="When two boxes of the same class overlap more than this, keep only the stronger one. "
         "YOLO26 never makes duplicate boxes, so it doesn't use this.",
     )
+    if detector.end2end:
+        st.caption("Not used by YOLO26n: it makes no duplicate boxes, so there is no NMS step.")
     ui.side_heading("Classes")
     groups = st.multiselect(
         "Groups",

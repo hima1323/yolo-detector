@@ -90,6 +90,7 @@ def draw_detections(
     draw = ImageDraw.Draw(canvas)
     # Draw low-confidence boxes first so confident ones end up on top.
     order = np.argsort(dets.scores) if len(dets) else []
+    labels: list[tuple[float, float, str, str]] = []
     for i in order:
         x1, y1, x2, y2 = (float(v) for v in dets.boxes[i])
         cid = int(dets.class_ids[i])
@@ -97,18 +98,20 @@ def draw_detections(
         faded = highlight is not None and cid not in highlight
         outline = "#9AA5B1" if faded else colour
         draw.rectangle([x1, y1, x2, y2], outline=outline, width=lw)
-        if not show_labels or faded:
-            continue
-        text = dets.names[cid]
-        if show_conf:
-            text += f" {float(dets.scores[i]):.2f}"
+        if show_labels and not faded:
+            text = dets.names[cid]
+            if show_conf:
+                text += f" {float(dets.scores[i]):.2f}"
+            labels.append((x1, y1, text, colour))
+    # Labels go on after every box, so no outline is drawn across a label.
+    for x1, y1, text, colour in labels:
         tb = draw.textbbox((0, 0), text, font=font)
         tw, th = tb[2] - tb[0], tb[3] - tb[1]
         pad = max(2, lw)
         label_h = th + 2 * pad
         # Put the label above the box if there is room, otherwise inside it.
         ly = y1 - label_h if y1 - label_h >= 0 else y1
-        lx = min(x1, max(0.0, w - tw - 2 * pad))
+        lx = min(max(0.0, x1), max(0.0, w - tw - 2 * pad))
         draw.rectangle([lx, ly, lx + tw + 2 * pad, ly + label_h], fill=colour)
         draw.text((lx + pad, ly + pad - tb[1]), text, fill=text_colour_for(colour), font=font)
     return canvas
