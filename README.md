@@ -1,7 +1,9 @@
 # Sightline: YOLO object detection
 
 [![CI](https://github.com/hima1323/yolo-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/hima1323/yolo-detector/actions/workflows/ci.yml)
-<!-- LIVE_DEMO -->
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sightline-yolo.streamlit.app)
+
+**Live demo:** [sightline-yolo.streamlit.app](https://sightline-yolo.streamlit.app)
 
 Real-time object detection with **YOLO26** and **YOLO11**, running on a plain CPU through ONNX Runtime.
 Everything around the network is written from scratch in NumPy and tested: letterbox resizing, box
