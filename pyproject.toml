@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yolodet"
+version = "1.0.0"
+description = "YOLO object detection with ONNX Runtime: NumPy pre/post-processing, COCO mAP evaluation, video tracking and a Streamlit demo."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [{ name = "Himanshu Patel" }]
+dependencies = [
+  "numpy>=1.24",
+  "pillow>=10.0",
+  "onnxruntime>=1.17",
+  "opencv-python-headless>=4.8",
+]
+
+[project.optional-dependencies]
+demo = ["streamlit>=1.50", "pandas>=2.0"]
+export = ["ultralytics>=8.4", "onnx>=1.15", "onnxslim>=0.1"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.5"]
+
+[project.scripts]
+yolodet = "yolodet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
