@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib
 import io
 import json
 import sys
@@ -18,8 +17,6 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ui  # noqa: E402
-
-importlib.reload(ui)  # Streamlit Cloud can keep a stale copy across redeploys.
 
 from yolodet import OnnxDetector  # noqa: E402
 from yolodet.draw import class_colour, draw_detections  # noqa: E402
