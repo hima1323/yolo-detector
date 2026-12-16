@@ -24,6 +24,7 @@ class VideoSummary:
     per_frame: list[dict[str, int]] = field(default_factory=list)
     line_forward: int | None = None
     line_backward: int | None = None
+    line_directions: tuple[str, str] | None = None
     mean_ms: float = 0.0
     output: Path | None = None
 
@@ -57,7 +58,7 @@ def process_video(
     iou: float = 0.45,
     classes: list[int] | None = None,
     track: bool = True,
-    line: tuple[tuple[float, float], tuple[float, float]] | None = None,
+    line: LineCounter | tuple[tuple[float, float], tuple[float, float]] | None = None,
     max_frames: int | None = None,
     stride: int = 1,
     progress: Callable[[int, int], None] | None = None,
@@ -83,7 +84,11 @@ def process_video(
     writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*"VP80"), out_fps, (out_w, out_h))
 
     tracker = IoUTracker(high_conf=max(conf, 0.35), low_conf=min(conf, 0.15)) if track else None
-    counter = LineCounter(*line) if (line and track) else None
+    counter = None
+    if line is not None and track:
+        # Always start from zero, even if a used counter is passed in.
+        p1, p2 = (line.p1, line.p2) if isinstance(line, LineCounter) else line
+        counter = LineCounter(p1, p2)
     per_frame: list[dict[str, int]] = []
     times: list[float] = []
     n_read = n_done = 0
@@ -143,6 +148,7 @@ def process_video(
         per_frame=per_frame,
         line_forward=counter.forward if counter else None,
         line_backward=counter.backward if counter else None,
+        line_directions=counter.direction_names if counter else None,
         mean_ms=float(np.mean(times)) if times else 0.0,
         output=Path(dst),
     )
@@ -156,7 +162,8 @@ def _draw_line(img: Image.Image, counter: LineCounter) -> None:
     lw = max(2, round((w + h) / 2 * 0.004))
     draw.line([a, b], fill="#FFD43B", width=lw)
     font = _font(max(12, lw * 5))
-    text = f"in {counter.forward}  out {counter.backward}"
+    fa, ba = counter.arrows
+    text = f"{fa} {counter.forward}   {ba} {counter.backward}"
     tb = draw.textbbox((0, 0), text, font=font)
     x, y = min(a[0], w - (tb[2] - tb[0]) - 12), max(0, min(a[1], b[1]) - (tb[3] - tb[1]) - 14)
     draw.rectangle([x, y, x + tb[2] - tb[0] + 12, y + tb[3] - tb[1] + 10], fill="#111827")

@@ -59,19 +59,59 @@ def test_tracker_low_conf_second_pass_and_expiry():
     assert tr.tracks == []
 
 
-def test_line_counter_counts_each_track_once():
+def _walk(lc, boxes, shape=(200, 300)):
     tr = IoUTracker(min_hits=1)
-    lc = LineCounter((0.5, 0.0), (0.5, 1.0))  # vertical line at x = 150
+    for box in boxes:
+        lc.update(tr.update(_dets([box], [0.9], [0], shape)), shape[1], shape[0])
+    return tr
 
-    def step(x):
-        lc.update(tr.update(_dets([[x, 50, x + 40, 90]], [0.9], [0], (200, 300))), 300, 200)
 
-    for x in range(60, 145, 5):  # centre moves 80 -> 160, crossing once
-        step(x)
-    for x in (128, 132, 127, 133, 128):  # jitter on the line must not count again
-        step(x)
+def test_line_counter_counts_each_track_once():
+    lc = LineCounter.vertical(0.5)  # x = 150 in a 300-wide frame
+    # Centre moves 80 -> 160 and lands exactly on the line at x = 150.
+    tr = _walk(lc, [[x, 50, x + 40, 90] for x in range(60, 145, 5)])
+    assert (lc.forward, lc.backward) == (1, 0)
+    # Jitter back and forth across the line must not count again.
+    for x in (128, 132, 127, 133, 128):
+        lc.update(tr.update(_dets([[x, 50, x + 40, 90]], [0.9], [0])), 300, 200)
     assert (lc.forward, lc.backward) == (1, 0)
     assert len(tr.seen_ids) == 1
+
+
+@pytest.mark.parametrize(
+    ("make", "boxes", "expected", "names"),
+    [
+        (
+            LineCounter.vertical,
+            [[x, 50, x + 40, 90] for x in range(200, 95, -5)],
+            (0, 1),
+            ("Left to right", "Right to left"),
+        ),
+        (
+            LineCounter.horizontal,
+            [[130, y, 170, y + 40] for y in range(10, 125, 5)],
+            (1, 0),
+            ("Downwards", "Upwards"),
+        ),
+        (
+            LineCounter.horizontal,
+            [[130, y, 170, y + 40] for y in range(150, 15, -5)],
+            (0, 1),
+            ("Downwards", "Upwards"),
+        ),
+    ],
+)
+def test_line_counter_directions(make, boxes, expected, names):
+    lc = make(0.5)
+    _walk(lc, boxes)
+    assert (lc.forward, lc.backward) == expected
+    assert lc.direction_names == names
+
+
+def test_line_counter_arrows():
+    assert LineCounter.vertical(0.3).arrows == ("→", "←")
+    assert LineCounter.horizontal(0.3).arrows == ("↓", "↑")
+    assert LineCounter((0.5, 1.0), (0.5, 0.0)).direction_names[0] == "Right to left"
 
 
 def test_video_pipeline(tmp_path, detectors):

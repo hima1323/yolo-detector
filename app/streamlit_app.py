@@ -24,6 +24,7 @@ importlib.reload(ui)  # Streamlit Cloud can keep a stale copy across redeploys.
 from yolodet import OnnxDetector  # noqa: E402
 from yolodet.draw import class_colour, draw_detections  # noqa: E402
 from yolodet.labels import COCO_GROUPS  # noqa: E402
+from yolodet.tracking import LineCounter  # noqa: E402
 
 MODELS = {
     "YOLO26n": {
@@ -162,9 +163,10 @@ def show_result(img: Image.Image, key: str) -> None:
             )
         buf = io.BytesIO()
         annotated.save(buf, format="PNG")
-        c1, c2, c3 = st.columns(3)
+        st.markdown("**Download**")
+        c1, c2, c3 = st.columns(3, gap="small")
         c1.download_button(
-            "Image",
+            "PNG",
             buf.getvalue(),
             "detections.png",
             "image/png",
@@ -183,11 +185,12 @@ def show_result(img: Image.Image, key: str) -> None:
             icon=":material/download:",
         )
         c3.download_button(
-            "COCO JSON",
+            "JSON",
             json.dumps(dets.to_coco_json(), indent=1),
             "detections.json",
             "application/json",
             key=f"json-{key}",
+            help="Boxes in COCO results format, ready for pycocotools.",
             width="stretch",
             disabled=not records,
             icon=":material/download:",
@@ -257,7 +260,9 @@ elif view == "Video":
         )
         pos = st.slider("Line position", 0.1, 0.9, 0.5, 0.05, format="%.2f")
         line = (
-            ((pos, 0.0), (pos, 1.0)) if orient.startswith("Vertical") else ((0.0, pos), (1.0, pos))
+            LineCounter.vertical(pos)
+            if orient.startswith("Vertical")
+            else LineCounter.horizontal(pos)
         )
     run = st.button("Run on video" if vid else "Run on the demo clip", type="primary")
     if not vid:
@@ -302,8 +307,9 @@ elif view == "Video":
             st.video(data, format="video/webm")
         with right:
             items = [("Frames", str(summary.frames)), ("Per frame", f"{summary.mean_ms:.0f} ms")]
-            if summary.line_forward is not None:
-                items.append(("Crossed", f"{summary.line_forward} → · {summary.line_backward} ←"))
+            if summary.line_forward is not None and summary.line_directions:
+                fwd, back = summary.line_directions
+                items += [(fwd, str(summary.line_forward)), (back, str(summary.line_backward))]
             ui.kpis(items)
             st.markdown("**Distinct objects seen**" if track else "**Most at once, per class**")
             if summary.unique_counts:

@@ -158,7 +158,15 @@ class IoUTracker:
 class LineCounter:
     """Counts tracks whose centre crosses a line, in each direction.
 
-    The line is given in relative coordinates (0 to 1) so it survives resizing.
+    The line runs from ``p1`` to ``p2`` in relative coordinates (0 to 1), so it
+    survives resizing. A crossing counts as *forward* when the centre moves
+    along the line's normal ``(dy, -dx)`` (in image coordinates, y pointing
+    down). Use :meth:`vertical` or :meth:`horizontal` to get the obvious
+    directions: left to right, and top to bottom.
+
+    Each track is counted at most once, so jitter on the line cannot inflate
+    the count. A centre that lands exactly on the line keeps the side it came
+    from, so that frame does not hide the crossing.
     """
 
     p1: tuple[float, float]
@@ -168,17 +176,51 @@ class LineCounter:
     _side: dict[int, float] = field(default_factory=dict)
     _counted: set[int] = field(default_factory=set)
 
+    @classmethod
+    def vertical(cls, x: float) -> LineCounter:
+        """A vertical line at relative ``x``; forward is left to right."""
+        return cls((x, 0.0), (x, 1.0))
+
+    @classmethod
+    def horizontal(cls, y: float) -> LineCounter:
+        """A horizontal line at relative ``y``; forward is top to bottom."""
+        return cls((1.0, y), (0.0, y))
+
+    @property
+    def is_vertical(self) -> bool:
+        return abs(self.p1[0] - self.p2[0]) < abs(self.p1[1] - self.p2[1])
+
+    @property
+    def direction_names(self) -> tuple[str, str]:
+        """Plain names for the forward and backward directions."""
+        dx, dy = self.p2[0] - self.p1[0], self.p2[1] - self.p1[1]
+        nx, ny = dy, -dx
+        if abs(nx) >= abs(ny):
+            return (
+                ("Left to right", "Right to left") if nx > 0 else ("Right to left", "Left to right")
+            )
+        return ("Downwards", "Upwards") if ny > 0 else ("Upwards", "Downwards")
+
+    @property
+    def arrows(self) -> tuple[str, str]:
+        """Arrow glyphs for the forward and backward directions."""
+        table = {"Left to right": "→", "Right to left": "←", "Downwards": "↓", "Upwards": "↑"}
+        fwd, back = self.direction_names
+        return table[fwd], table[back]
+
     def _which_side(self, x: float, y: float, w: int, h: int) -> float:
         ax, ay = self.p1[0] * w, self.p1[1] * h
         bx, by = self.p2[0] * w, self.p2[1] * h
-        return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        return (by - ay) * (x - ax) - (bx - ax) * (y - ay)
 
     def update(self, tracks: list[Track], width: int, height: int) -> None:
         for t in tracks:
             s = self._which_side(*t.centre, width, height)
+            if s == 0:  # on the line: keep the side it came from
+                continue
             prev = self._side.get(t.track_id)
             self._side[t.track_id] = s
-            if prev is None or t.track_id in self._counted or prev == 0 or s == 0:
+            if prev is None or t.track_id in self._counted:
                 continue
             if (prev < 0) != (s < 0):
                 self._counted.add(t.track_id)

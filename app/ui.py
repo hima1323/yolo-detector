@@ -11,6 +11,8 @@ CSS = """
 :root { --ink:#111827; --muted:#4B5563; --line:#E5E7EB; --panel:#F8FAFC; --accent:#2563EB; }
 .block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px; }
 h1, h2, h3 { letter-spacing: -0.01em; }
+[data-testid="stHeaderActionElements"] { display:none; }
+.stDownloadButton button p { white-space:nowrap; }
 .sl-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem;
   flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:.9rem; margin-bottom:1.1rem; }
 .sl-hero h1 { font-size:1.75rem; margin:0; line-height:1.15; }
