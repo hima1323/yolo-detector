@@ -144,9 +144,12 @@ def show_result(img: Image.Image, key: str) -> None:
         records = dets.to_records()
         if records:
             st.markdown("**Detections**")
-            df = pd.DataFrame(records)[["label", "confidence", "x1", "y1", "width", "height"]]
+            df = pd.DataFrame(records)
+            df["size"] = [
+                f"{w:.0f} × {h:.0f}" for w, h in zip(df["width"], df["height"], strict=True)
+            ]
             st.dataframe(
-                df,
+                df[["label", "confidence", "size"]],
                 hide_index=True,
                 width="stretch",
                 height=min(36 * (len(df) + 1) + 4, 300),
@@ -155,10 +158,9 @@ def show_result(img: Image.Image, key: str) -> None:
                     "confidence": st.column_config.ProgressColumn(
                         "Confidence", min_value=0.0, max_value=1.0, format="%.2f"
                     ),
-                    "x1": st.column_config.NumberColumn("Left", format="%d"),
-                    "y1": st.column_config.NumberColumn("Top", format="%d"),
-                    "width": st.column_config.NumberColumn("Width", format="%d"),
-                    "height": st.column_config.NumberColumn("Height", format="%d"),
+                    "size": st.column_config.TextColumn(
+                        "Box (px)", help="Width × height in the original image"
+                    ),
                 },
             )
         buf = io.BytesIO()
@@ -172,7 +174,6 @@ def show_result(img: Image.Image, key: str) -> None:
             "image/png",
             key=f"png-{key}",
             width="stretch",
-            icon=":material/download:",
         )
         c2.download_button(
             "CSV",
@@ -182,7 +183,6 @@ def show_result(img: Image.Image, key: str) -> None:
             key=f"csv-{key}",
             width="stretch",
             disabled=not records,
-            icon=":material/download:",
         )
         c3.download_button(
             "JSON",
@@ -193,7 +193,6 @@ def show_result(img: Image.Image, key: str) -> None:
             help="Boxes in COCO results format, ready for pycocotools.",
             width="stretch",
             disabled=not records,
-            icon=":material/download:",
         )
 
 
