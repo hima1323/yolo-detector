@@ -154,20 +154,49 @@ def process_video(
     )
 
 
+_ARROW_DIRS = {"→": (1, 0), "←": (-1, 0), "↓": (0, 1), "↑": (0, -1)}
+
+
+def _arrow(
+    draw: ImageDraw.ImageDraw, x: float, y: float, size: float, glyph: str, fill: str
+) -> None:
+    """A filled triangle in the box (x, y, x + size, y + size), pointing like ``glyph``.
+
+    Drawn as a shape so it does not depend on the font having arrow glyphs.
+    """
+    dx, dy = _ARROW_DIRS[glyph]
+    cx, cy, r = x + size / 2, y + size / 2, size / 2
+    if dx:
+        pts = [(cx + dx * r, cy), (cx - dx * r, cy - r), (cx - dx * r, cy + r)]
+    else:
+        pts = [(cx, cy + dy * r), (cx - r, cy - dy * r), (cx + r, cy - dy * r)]
+    draw.polygon(pts, fill=fill)
+
+
 def _draw_line(img: Image.Image, counter: LineCounter) -> None:
     w, h = img.size
     draw = ImageDraw.Draw(img)
     a = (counter.p1[0] * w, counter.p1[1] * h)
     b = (counter.p2[0] * w, counter.p2[1] * h)
     lw = max(2, round((w + h) / 2 * 0.004))
-    draw.line([a, b], fill="#FFD43B", width=lw)
+    colour = "#FFD43B"
+    draw.line([a, b], fill=colour, width=lw)
     font = _font(max(12, lw * 5))
-    fa, ba = counter.arrows
-    text = f"{fa} {counter.forward}   {ba} {counter.backward}"
-    tb = draw.textbbox((0, 0), text, font=font)
-    x, y = min(a[0], w - (tb[2] - tb[0]) - 12), max(0, min(a[1], b[1]) - (tb[3] - tb[1]) - 14)
-    draw.rectangle([x, y, x + tb[2] - tb[0] + 12, y + tb[3] - tb[1] + 10], fill="#111827")
-    draw.text((x + 6, y + 5 - tb[1]), text, fill="#FFD43B", font=font)
+    nums = [str(counter.forward), str(counter.backward)]
+    boxes = [draw.textbbox((0, 0), n, font=font) for n in nums]
+    th = max(bb[3] - bb[1] for bb in boxes)
+    size, gap, pad = th, max(4, th // 3), 6
+    widths = [size + gap + (bb[2] - bb[0]) for bb in boxes]
+    total_w = sum(widths) + 2 * gap + 2 * pad
+    total_h = th + 10
+    x = min(max(0.0, a[0] - total_w / 2), w - total_w)
+    y = max(0.0, min(a[1], b[1]) - total_h - 4)
+    draw.rectangle([x, y, x + total_w, y + total_h], fill="#111827")
+    cx = x + pad
+    for glyph, num, bb, width in zip(counter.arrows, nums, boxes, widths, strict=True):
+        _arrow(draw, cx, y + 5, size, glyph, colour)
+        draw.text((cx + size + gap, y + 5 - bb[1]), num, fill=colour, font=font)
+        cx += width + 2 * gap
 
 
 def make_demo_clip(
